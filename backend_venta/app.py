@@ -315,9 +315,7 @@ async def webhook_mercadopago(request: Request, payload: dict):
         # conoce su propio payment_id —MP se lo devuelve en la URL de
         # retorno— y podría fabricarse licencias pro ilimitadas repitiendo
         # este POST a mano.
-        return {"ok": True, "licencia": ya["licencia"],
-                "token_descarga": ya["token_descarga"], "plan": ya["plan"],
-                "repetido": True}
+        return {"ok": True, "plan": ya["plan"], "repetido": True}
 
     r = requests.get(f"{MP_API}/v1/payments/{payment_id}",
                      headers={"Authorization": f"Bearer {_mp_token()}"}, timeout=15)
@@ -333,9 +331,12 @@ async def webhook_mercadopago(request: Request, payload: dict):
     if pago.get("status") != "approved":
         return {"ok": True, "estado": pago.get("status")}
 
+    # Ni la licencia ni el token de descarga van en la respuesta. Esta ruta no
+    # pide credenciales y los payment_id son numéricos: probándolos, cualquiera
+    # se llevaba lo que pagó otro, sin el email que `/licencias/por-pago` sí
+    # exige. MercadoPago descarta este cuerpo, así que nadie lo usaba.
     emitido = _emitir_por_pago(payment_id, pago)
-    return {"ok": True, "licencia": emitido["licencia"],
-            "token_descarga": emitido["token_descarga"], "plan": emitido["plan"]}
+    return {"ok": True, "plan": emitido["plan"]}
 
 
 def _emitir_por_pago(payment_id: str, pago: dict) -> dict:

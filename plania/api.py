@@ -584,7 +584,6 @@ def checkout(c: Checkout) -> dict:
     return r.json()
 
 
-@app.get("/config")
 def _es_sensible(clave: str) -> bool:
     """¿El valor de esta clave hay que ocultarlo en pantalla?
 
@@ -595,6 +594,7 @@ def _es_sensible(clave: str) -> bool:
     return any(x in clave for x in ("KEY", "TOKEN", "PASSWORD"))
 
 
+@app.get("/config")
 def leer_config() -> dict:
     """Las claves configurables y si están puestas — nunca su valor.
 
