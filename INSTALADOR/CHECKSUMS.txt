@@ -1,8 +1,8 @@
 # sha256 de los archivos publicados en la página de Releases
 # generado por .github/workflows/release.yml
-# commit: 9a9f46b8895160477c3621f5da823e372de0bca2
-6d92297a2a8cc8bc63b0f83c3dab26ca37f4bb052435f40adc7900d1c64f1873  Plania_Setup_v1.0.0.exe  (100.2 MB)
-8e4c1720478796d8ae29239708f2323b1bdb8b94e427fc2bc6b9672607372145  Plania.1.0.0.exe  (191.2 MB)
-11cd1cf226dfb46db59f19832927c25c46c74df890f5356d7296412d8eaaa56a  Plania.Setup.1.0.0.exe  (191.4 MB)
-b7702d2d513888a28d96856fadd8f3e6b53d2f6f838a99aad1ea6cab2801f554  Plania_portable.zip  (138.9 MB)
-4b884d8d9256ec2ecfba7d590e4e7ea76cf3c910b0a283f5d74d652322df18db  Plania_BAT.zip  (1.8 MB)
+# commit: 82e09a1a65cd752aecdac9f5c989d035395334a6
+def5961c637af1714346c7c1da259df534bbba53651f48c07aeb82f48c542bfe  Plania_Setup_v1.0.0.exe  (102.5 MB)
+1c4f91574089befe827b296ead5d244fea15852643df8eb40786773153f759c1  Plania.1.0.0.exe  (193.7 MB)
+57f44e95d3f4c192ed436f8ad720c34b57c45449af934f3225f6eee6d4648c57  Plania.Setup.1.0.0.exe  (193.8 MB)
+2bf0e90c8c8af2cdf23b7e13150a0f4991237854882c53bc33320d4ebaaa13d5  Plania_portable.zip  (141.8 MB)
+bf29cf8114bc977a036a32d9dfd18b018c68949b1f10280b6cc8f291e255fad3  Plania_BAT.zip  (1.8 MB)
