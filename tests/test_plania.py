@@ -1059,6 +1059,9 @@ def test_webhook_mercadopago_pago_aprobado_emite_licencia_y_token_de_descarga():
             assert r.status_code == 200
             body = r.json()
             assert body["ok"] is True and body["plan"] == "pro"
+            # La licencia la pide el comprador con su email, no el webhook.
+            body = c.get("/licencias/por-pago/555",
+                         params={"email": "pagador@plania.uy"}).json()
             assert body["token_descarga"]
 
         val = lic.licencia_activa(body["licencia"])
@@ -3980,15 +3983,62 @@ def test_un_pago_no_puede_emitir_dos_licencias(tmp_path, monkeypatch):
             return {"status": "approved",
                     "metadata": {"plan": "pro", "email": "cliente@pago.uy"}}
 
-    c = TestClient(app)
+    c = TestClient(app, client=("203.0.113.72", 51000))
     with patch("backend_venta.app.requests.get", return_value=_Aprobado):
-        r = [c.post("/webhooks/mercadopago",
-                    json={"type": "payment", "data": {"id": "777"}}).json()
-             for _ in range(3)]
+        r, entregado = [], []
+        for _ in range(3):
+            r.append(c.post("/webhooks/mercadopago",
+                            json={"type": "payment", "data": {"id": "7772"}}).json())
+            entregado.append(c.get("/licencias/por-pago/7772",
+                                   params={"email": "cliente@pago.uy"}).json())
 
-    assert len({x["licencia"] for x in r}) == 1, "un pago emitió más de una licencia"
-    assert len({x["token_descarga"] for x in r}) == 1, "emitió más de un token de descarga"
+    assert len({x["licencia"] for x in entregado}) == 1, "un pago emitió más de una licencia"
+    assert len({x["token_descarga"] for x in entregado}) == 1, "emitió más de un token de descarga"
     assert r[1].get("repetido") is True
+
+
+def test_el_webhook_no_le_entrega_la_licencia_a_quien_prueba_numeros(tmp_path, monkeypatch):
+    """El webhook es público y sin credenciales. `/licencias/por-pago` pide el
+    email para que nadie enumere pagos ajenos, pero esta ruta devolvía la
+    licencia y el token de descarga con sólo el número: la puerta de al lado."""
+    from unittest.mock import patch
+
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("PLANIA_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("MP_ACCESS_TOKEN", "token-de-prueba")
+    from backend_venta.app import app
+
+    pago = _RespuestaFalsa(ok=True, json_data={
+        "status": "approved", "metadata": {"plan": "pro", "email": "victima@pago.uy"}})
+    c = TestClient(app, client=("203.0.113.71", 51000))
+    with patch("backend_venta.app.requests.get", return_value=pago):
+        for vez in ("primera", "repetida"):
+            r = c.post("/webhooks/mercadopago",
+                       json={"type": "payment", "data": {"id": "4242"}})
+            assert r.status_code == 200
+            assert not {"licencia", "token_descarga"} & set(r.json()), (
+                f"la notificación {vez} le entregó la compra de otro a un anónimo")
+
+
+def test_la_pantalla_de_configuracion_recibe_las_claves(tmp_path, monkeypatch):
+    """`@app.get("/config")` había quedado pegado a la función auxiliar: la ruta
+    contestaba 422 y la pantalla Configuración no abría nunca."""
+    from fastapi.testclient import TestClient
+
+    from plania import api
+    from plania import config as pconfig
+
+    r = TestClient(api.app).get("/config")
+    assert r.status_code == 200, r.text
+    assert {c["clave"] for c in r.json()["claves"]} == set(pconfig.CLAVES)
+
+
+def test_run_sh_no_publica_la_app_en_la_red():
+    """La app no pide clave: sin dirección, Streamlit escucha en 0.0.0.0."""
+    with open(os.path.join(RAIZ, "run.sh"), encoding="utf-8") as f:
+        linea = next(x for x in f if x.startswith("app()"))
+    assert "--server.address" in linea and ":-127.0.0.1}" in linea
 
 
 def test_el_comprador_puede_recuperar_la_licencia_que_pago(tmp_path, monkeypatch):
@@ -4030,7 +4080,9 @@ def test_el_comprador_puede_recuperar_la_licencia_que_pago(tmp_path, monkeypatch
         # Y el webhook posterior no emite otra distinta.
         w = c.post("/webhooks/mercadopago",
                    json={"type": "payment", "data": {"id": "888"}}).json()
-        assert w["licencia"] == g["licencia"]
+        assert w["ok"] is True
+        otra = c.get("/licencias/por-pago/888", params=suyo).json()
+        assert otra["licencia"] == g["licencia"]
 
     # Saber un payment_id no alcanza: tiene que estar aprobado de verdad.
     with patch("backend_venta.app.requests.get", return_value=_Pendiente):
